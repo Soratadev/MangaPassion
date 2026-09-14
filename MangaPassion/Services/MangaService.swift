@@ -78,3 +78,15 @@ extension MangaService {
         )
     }
 }
+
+extension MangaService {
+    func fetchMangas(byAuthor authorID: UUID, page: Int = 1, per: Int = 20) async throws -> PagedResponse<Manga> {
+        try await APIClient.shared.request(
+            path: "/list/mangaByAuthor/\(authorID.uuidString)",
+            queryItems: [
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "per", value: String(per))
+            ]
+        )
+    }
+}

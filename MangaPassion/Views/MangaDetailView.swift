@@ -96,8 +96,10 @@ struct MangaDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Authors").font(.headline)
             ForEach(manga.authors) { author in
-                Text("\(author.firstName) \(author.lastName) — \(author.role)")
-                    .font(.subheadline)
+                NavigationLink(value: author) {
+                    Text("\(author.firstName) \(author.lastName) — \(author.role)")
+                        .font(.subheadline)
+                }
             }
         }
     }

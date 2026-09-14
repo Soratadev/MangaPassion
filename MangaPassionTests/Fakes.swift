@@ -57,6 +57,7 @@ final class FakeMangaService: MangaServicing {
     private(set) var lastCategory: MangaCategory?
     private(set) var lastSearchText: String?
     private(set) var lastCustomSearch: CustomSearch?
+    private(set) var lastAuthorID: UUID?
 
     private func response(page: Int, per: Int) throws -> PagedResponse<Manga> {
         totalFetchCalls += 1
@@ -80,6 +81,10 @@ final class FakeMangaService: MangaServicing {
     }
     func searchMangas(customSearch: CustomSearch, page: Int, per: Int) async throws -> PagedResponse<Manga> {
         lastCustomSearch = customSearch
+        return try response(page: page, per: per)
+    }
+    func fetchMangas(byAuthor authorID: UUID, page: Int, per: Int) async throws -> PagedResponse<Manga> {
+        lastAuthorID = authorID
         return try response(page: page, per: per)
     }
 }

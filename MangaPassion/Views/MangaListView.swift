@@ -89,14 +89,10 @@ struct MangaListView: View {
                     }
                 }
         } detail: {
-            if let selectedManga {
-                MangaDetailView(manga: selectedManga)
-            } else {
-                ContentUnavailableView("Select a manga", systemImage: "book.closed")
-            }
+            MangaDetailColumn(manga: selectedManga)
         }
     }
-    
+
     @ViewBuilder
     private var sidebarContent: some View {
         if viewModel.isLoading && viewModel.mangas.isEmpty {

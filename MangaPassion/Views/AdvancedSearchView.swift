@@ -60,11 +60,7 @@ struct AdvancedSearchView: View {
             .navigationTitle("Advanced Search")
             .task { await filterOptions.loadIfNeeded() }
         } detail: {
-            if let selectedManga {
-                MangaDetailView(manga: selectedManga)
-            } else {
-                ContentUnavailableView("Select a manga", systemImage: "book.closed")
-            }
+            MangaDetailColumn(manga: selectedManga)
         }
     }
 

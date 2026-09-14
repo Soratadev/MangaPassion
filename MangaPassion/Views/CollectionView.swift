@@ -21,11 +21,7 @@ struct CollectionView: View {
                     }
                 }
         } detail: {
-            if let selectedManga {
-                MangaDetailView(manga: selectedManga)
-            } else {
-                ContentUnavailableView("Select a manga", systemImage: "book.closed")
-            }
+            MangaDetailColumn(manga: selectedManga)
         }
     }
 
