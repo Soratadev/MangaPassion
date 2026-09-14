@@ -13,9 +13,9 @@ final class FilterOptionsViewModel {
     private(set) var demographics: [String] = []
     private(set) var isLoading = false
     
-    private let service: MangaService
-    
-    init(service: MangaService = MangaService()) {
+    private let service: MangaServicing
+
+    init(service: MangaServicing = MangaService()) {
         self.service = service
     }
     

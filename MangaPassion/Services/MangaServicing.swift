@@ -1,0 +1,17 @@
+//
+//  MangaServicing.swift
+//  MangaPassion
+//
+import Foundation
+
+protocol MangaServicing {
+    func fetchMangas(page: Int, per: Int) async throws -> PagedResponse<Manga>
+    func fetchGenres() async throws -> [String]
+    func fetchThemes() async throws -> [String]
+    func fetchDemographics() async throws -> [String]
+    func fetchMangas(filteredBy category: MangaCategory, page: Int, per: Int) async throws -> PagedResponse<Manga>
+    func searchMangas(containing text: String, page: Int, per: Int) async throws -> PagedResponse<Manga>
+    func searchMangas(customSearch: CustomSearch, page: Int, per: Int) async throws -> PagedResponse<Manga>
+}
+
+extension MangaService: MangaServicing {}

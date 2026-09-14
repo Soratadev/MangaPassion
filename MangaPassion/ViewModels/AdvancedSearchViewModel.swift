@@ -21,12 +21,12 @@ final class AdvancedSearchViewModel {
     private(set) var hasSearched = false
     var errorMessage: String?
 
-    private let service: MangaService
+    private let service: MangaServicing
     private var currentPage = 1
     private let perPage = 20
     private var totalResults = 0
 
-    init(service: MangaService = MangaService()) {
+    init(service: MangaServicing = MangaService()) {
         self.service = service
     }
 

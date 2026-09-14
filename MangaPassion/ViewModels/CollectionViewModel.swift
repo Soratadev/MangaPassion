@@ -12,9 +12,9 @@ final class CollectionViewModel {
     private(set) var isLoading = false
     var errorMessage: String?
 
-    private let service: CollectionService
+    private let service: CollectionServicing
 
-    init(service: CollectionService = CollectionService()) {
+    init(service: CollectionServicing = CollectionService()) {
         self.service = service
     }
 

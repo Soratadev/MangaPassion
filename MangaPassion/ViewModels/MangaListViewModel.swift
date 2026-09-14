@@ -19,12 +19,12 @@ final class MangaListViewModel {
     var errorMessage: String?
     private(set) var source: Source = .all
 
-    private let service: MangaService
+    private let service: MangaServicing
     private var currentPage = 1
     private let perPage = 20
     private var totalMangas = 0
 
-    init(service: MangaService = MangaService()) {
+    init(service: MangaServicing = MangaService()) {
         self.service = service
     }
 

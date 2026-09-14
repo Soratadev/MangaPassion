@@ -12,12 +12,12 @@ final class SessionViewModel {
     private(set) var isRestoringSession = true
     var errorMessage: String?
 
-    private let accountService: AccountService
-    private let tokenStore: KeychainTokenStore
+    private let accountService: AccountServicing
+    private let tokenStore: TokenStoring
 
     var isLoggedIn: Bool { token != nil }
 
-    init(accountService: AccountService = AccountService(), tokenStore: KeychainTokenStore = KeychainTokenStore()) {
+    init(accountService: AccountServicing = AccountService(), tokenStore: TokenStoring = KeychainTokenStore()) {
         self.accountService = accountService
         self.tokenStore = tokenStore
     }
