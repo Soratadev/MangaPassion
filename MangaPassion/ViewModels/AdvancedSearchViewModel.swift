@@ -16,21 +16,23 @@ final class AdvancedSearchViewModel {
     var selectedDemographics: Set<String> = []
     var matchAnywhereInText = true
 
-    private(set) var results: [Manga] = []
-    private(set) var isLoading = false
     private(set) var hasSearched = false
-    var errorMessage: String?
 
     private let service: MangaServicing
-    private var currentPage = 1
     private let perPage = 20
-    private var totalResults = 0
+    private let pager = MangaPager(failureMessage: String(
+        localized: "The search could not be completed.",
+        comment: "Error shown when the advanced search fails."
+    ))
 
     init(service: MangaServicing = MangaService()) {
         self.service = service
     }
 
-    var canLoadMore: Bool { results.count < totalResults }
+    var results: [Manga] { pager.mangas }
+    var isLoading: Bool { pager.isLoading }
+    var errorMessage: String? { pager.errorMessage }
+    var canLoadMore: Bool { pager.canLoadMore }
 
     private var currentSearch: CustomSearch {
         CustomSearch(
@@ -46,27 +48,19 @@ final class AdvancedSearchViewModel {
 
     func search() async {
         hasSearched = true
-        currentPage = 1
-        results = []
-        await loadCurrentPage()
+        let service = service
+        let query = currentSearch
+        let perPage = perPage
+        await pager.restart { page in
+            try await service.searchMangas(customSearch: query, page: page, per: perPage)
+        }
     }
 
     func loadNextPageIfNeeded(currentItem manga: Manga) async {
-        guard manga == results.last, canLoadMore, !isLoading else { return }
-        currentPage += 1
-        await loadCurrentPage()
+        await pager.loadNextPageIfNeeded(after: manga)
     }
 
-    private func loadCurrentPage() async {
-        isLoading = true
-        errorMessage = nil
-        do {
-            let response = try await service.searchMangas(customSearch: currentSearch, page: currentPage, per: perPage)
-            results.append(contentsOf: response.items)
-            totalResults = response.metadata.total
-        } catch {
-            errorMessage = "The search could not be completed."
-        }
-        isLoading = false
+    func retryPage() async {
+        await pager.loadNextPage()
     }
 }

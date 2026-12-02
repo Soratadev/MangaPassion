@@ -48,11 +48,12 @@ struct AdvancedSearchView: View {
                             .buttonStyle(.plain)
                             .task { await viewModel.loadNextPageIfNeeded(currentItem: manga) }
                         }
-                        if viewModel.results.isEmpty && !viewModel.isLoading {
-                            Text("No results.").foregroundStyle(.secondary)
-                        }
                         if let message = viewModel.errorMessage {
-                            Text(message).foregroundStyle(.red)
+                            PageRetryRow(message: message) {
+                                await viewModel.retryPage()
+                            }
+                        } else if viewModel.results.isEmpty && !viewModel.isLoading {
+                            Text("No results.").foregroundStyle(.secondary)
                         }
                     }
                 }

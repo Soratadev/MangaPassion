@@ -16,13 +16,17 @@ struct CollectionView: View {
             sidebarContent
                 .navigationTitle("My Collection")
                 .refreshable {
-                    if let token = session.token {
-                        await collection.loadCollection(token: token)
-                    }
+                    await reload()
                 }
         } detail: {
             MangaDetailColumn(manga: selectedManga)
         }
+    }
+
+    private func reload() async {
+        await session.renewPendingSession()
+        guard let token = session.token else { return }
+        await collection.loadCollection(token: token)
     }
 
     @ViewBuilder
@@ -33,9 +37,7 @@ struct CollectionView: View {
             ProgressView()
         } else if let message = collection.errorMessage, collection.entries.isEmpty {
             ErrorStateView(message: message) {
-                if let token = session.token {
-                    await collection.loadCollection(token: token)
-                }
+                await reload()
             }
         } else if collection.entries.isEmpty {
             ContentUnavailableView("Your collection is empty", systemImage: "books.vertical")

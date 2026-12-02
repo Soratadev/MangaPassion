@@ -37,7 +37,14 @@ private struct LoggedInView: View {
             Button("Log out", role: .destructive) {
                 session.logout()
             }
+            if let message = session.storageErrorMessage {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+            }
         }
+        .padding()
     }
 }
 

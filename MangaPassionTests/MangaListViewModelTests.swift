@@ -75,4 +75,66 @@ struct MangaListViewModelTests {
         #expect(viewModel.errorMessage != nil)
         #expect(viewModel.mangas.isEmpty)
     }
+
+    @Test func aLateResponseFromAnOldSearchIsIgnored() async throws {
+        let fake = FakeMangaService()
+        let gate = ResponseGate()
+        fake.searchHandler = { text, page in
+            if text == "Monster" { await gate.wait() }
+            return PagedResponse(items: [.sample(title: text)], metadata: Metadata(total: 1, page: page, per: 20))
+        }
+        let viewModel = MangaListViewModel(service: fake)
+
+        let monster = Task { await viewModel.setSource(.search("Monster")) }
+        await gate.waitUntilBlocked()
+        await viewModel.setSource(.search("Berserk"))
+        gate.open()
+        await monster.value
+
+        #expect(viewModel.mangas.map(\.title) == ["Berserk"])
+        #expect(viewModel.isLoading == false)
+    }
+
+    @Test func retryingAFailedPageRequestsTheSamePage() async throws {
+        let fake = FakeMangaService()
+        fake.mangasToReturn = [.sample(id: 1)]
+        fake.totalToReturn = 3
+        let viewModel = MangaListViewModel(service: fake)
+        await viewModel.loadFirstPage()
+
+        fake.errorToThrow = APIError.invalidResponse
+        await viewModel.loadNextPageIfNeeded(currentItem: viewModel.mangas[0])
+        #expect(viewModel.errorMessage != nil)
+
+        fake.errorToThrow = nil
+        fake.mangasToReturn = [.sample(id: 2)]
+        await viewModel.retryPage()
+
+        #expect(fake.requestedPages == [1, 2, 2])
+        #expect(viewModel.mangas.map(\.id) == [1, 2])
+    }
+
+    @Test func aCancelledSearchCanBeRequestedAgain() async throws {
+        let fake = FakeMangaService()
+        let gate = ResponseGate()
+        fake.searchHandler = { _, _ in
+            await gate.wait()
+            try Task.checkCancellation()
+            return PagedResponse(items: [.sample()], metadata: Metadata(total: 1, page: 1, per: 20))
+        }
+        let viewModel = MangaListViewModel(service: fake)
+
+        let first = Task { await viewModel.setSource(.search("Monster")) }
+        await gate.waitUntilBlocked()
+        first.cancel()
+        gate.open()
+        await first.value
+        #expect(viewModel.errorMessage == nil)
+
+        fake.searchHandler = nil
+        fake.mangasToReturn = [.sample()]
+        await viewModel.setSource(.search("Monster"))
+
+        #expect(viewModel.mangas.count == 1)
+    }
 }

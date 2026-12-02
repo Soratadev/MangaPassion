@@ -6,45 +6,38 @@ import Foundation
 
 @Observable
 final class AuthorDetailViewModel {
-    private(set) var mangas: [Manga] = []
-    private(set) var isLoading = false
-    var errorMessage: String?
-
     private let service: MangaServicing
     private let authorID: UUID
-    private var currentPage = 1
     private let perPage = 20
-    private var total = 0
+    private let pager = MangaPager(failureMessage: String(
+        localized: "The list of manga could not be loaded.",
+        comment: "Error shown when the manga list fails to load."
+    ))
 
     init(authorID: UUID, service: MangaServicing = MangaService()) {
         self.authorID = authorID
         self.service = service
     }
 
-    var canLoadMore: Bool { mangas.count < total }
+    var mangas: [Manga] { pager.mangas }
+    var isLoading: Bool { pager.isLoading }
+    var errorMessage: String? { pager.errorMessage }
+    var canLoadMore: Bool { pager.canLoadMore }
 
     func loadFirstPage() async {
-        currentPage = 1
-        mangas = []
-        await loadCurrentPage()
+        let service = service
+        let authorID = authorID
+        let perPage = perPage
+        await pager.restart { page in
+            try await service.fetchMangas(byAuthor: authorID, page: page, per: perPage)
+        }
     }
 
     func loadNextPageIfNeeded(currentItem manga: Manga) async {
-        guard manga == mangas.last, canLoadMore, !isLoading else { return }
-        currentPage += 1
-        await loadCurrentPage()
+        await pager.loadNextPageIfNeeded(after: manga)
     }
 
-    private func loadCurrentPage() async {
-        isLoading = true
-        errorMessage = nil
-        do {
-            let response = try await service.fetchMangas(byAuthor: authorID, page: currentPage, per: perPage)
-            mangas.append(contentsOf: response.items)
-            total = response.metadata.total
-        } catch {
-            errorMessage = "The list of manga could not be loaded."
-        }
-        isLoading = false
+    func retryPage() async {
+        await pager.loadNextPage()
     }
 }

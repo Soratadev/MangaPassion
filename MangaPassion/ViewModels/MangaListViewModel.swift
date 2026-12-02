@@ -14,63 +14,51 @@ final class MangaListViewModel {
         case search(String)
     }
 
-    private(set) var mangas: [Manga] = []
-    private(set) var isLoading = false
-    var errorMessage: String?
     private(set) var source: Source = .all
 
     private let service: MangaServicing
-    private var currentPage = 1
     private let perPage = 20
-    private var totalMangas = 0
+    private let pager = MangaPager(failureMessage: String(
+        localized: "The list of manga could not be loaded.",
+        comment: "Error shown when the manga list fails to load."
+    ))
 
     init(service: MangaServicing = MangaService()) {
         self.service = service
     }
 
-    var canLoadMore: Bool {
-        mangas.count < totalMangas
-    }
+    var mangas: [Manga] { pager.mangas }
+    var isLoading: Bool { pager.isLoading }
+    var errorMessage: String? { pager.errorMessage }
+    var canLoadMore: Bool { pager.canLoadMore }
 
     func setSource(_ source: Source) async {
-        guard source != self.source else { return }
+        guard source != self.source || (pager.wasInterrupted && mangas.isEmpty) else { return }
         self.source = source
         await loadFirstPage()
     }
 
     func loadFirstPage() async {
-        currentPage = 1
-        mangas = []
-        await loadCurrentPage()
+        let service = service
+        let source = source
+        let perPage = perPage
+        await pager.restart { page in
+            switch source {
+            case .all:
+                try await service.fetchMangas(page: page, per: perPage)
+            case .category(let category):
+                try await service.fetchMangas(filteredBy: category, page: page, per: perPage)
+            case .search(let text):
+                try await service.searchMangas(containing: text, page: page, per: perPage)
+            }
+        }
     }
 
     func loadNextPageIfNeeded(currentItem manga: Manga) async {
-        guard manga == mangas.last, canLoadMore, !isLoading else { return }
-        currentPage += 1
-        await loadCurrentPage()
+        await pager.loadNextPageIfNeeded(after: manga)
     }
 
-    private func loadCurrentPage() async {
-        isLoading = true
-        errorMessage = nil
-        do {
-            let response: PagedResponse<Manga>
-            switch source {
-            case .all:
-                response = try await service.fetchMangas(page: currentPage, per: perPage)
-            case .category(let category):
-                response = try await service.fetchMangas(filteredBy: category, page: currentPage, per: perPage)
-            case .search(let text):
-                response = try await service.searchMangas(containing: text, page: currentPage, per: perPage)
-            }
-            mangas.append(contentsOf: response.items)
-            totalMangas = response.metadata.total
-        } catch {
-            errorMessage = String(
-                localized: "The list of manga could not be loaded.",
-                comment: "Error shown when the manga list fails to load."
-            )
-        }
-        isLoading = false
+    func retryPage() async {
+        await pager.loadNextPage()
     }
 }

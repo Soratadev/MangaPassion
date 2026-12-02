@@ -58,9 +58,12 @@ final class FakeMangaService: MangaServicing {
     private(set) var lastSearchText: String?
     private(set) var lastCustomSearch: CustomSearch?
     private(set) var lastAuthorID: UUID?
+    private(set) var requestedPages: [Int] = []
+    var searchHandler: ((String, Int) async throws -> PagedResponse<Manga>)?
 
     private func response(page: Int, per: Int) throws -> PagedResponse<Manga> {
         totalFetchCalls += 1
+        requestedPages.append(page)
         if let errorToThrow { throw errorToThrow }
         return PagedResponse(items: mangasToReturn, metadata: Metadata(total: totalToReturn, page: page, per: per))
     }
@@ -77,6 +80,7 @@ final class FakeMangaService: MangaServicing {
     }
     func searchMangas(containing text: String, page: Int, per: Int) async throws -> PagedResponse<Manga> {
         lastSearchText = text
+        if let searchHandler { return try await searchHandler(text, page) }
         return try response(page: page, per: per)
     }
     func searchMangas(customSearch: CustomSearch, page: Int, per: Int) async throws -> PagedResponse<Manga> {
@@ -95,6 +99,8 @@ final class FakeAccountService: AccountServicing {
     private(set) var registeredCredentials: UserCredentials?
     private(set) var loggedInCredentials: UserCredentials?
     private(set) var renewedToken: String?
+    private(set) var renewCalls = 0
+    var beforeRenewing: (() async -> Void)?
 
     func register(_ credentials: UserCredentials) async throws {
         registeredCredentials = credentials
@@ -107,6 +113,8 @@ final class FakeAccountService: AccountServicing {
     }
     func renewToken(_ token: String) async throws -> String {
         renewedToken = token
+        renewCalls += 1
+        await beforeRenewing?()
         if let errorToThrow { throw errorToThrow }
         return tokenToReturn
     }
@@ -117,12 +125,14 @@ final class FakeCollectionService: CollectionServicing {
     var errorToThrow: Error?
     private(set) var addedRequest: UserMangaCollectionRequest?
     private(set) var removedMangaID: Int?
+    var beforeReturningCollection: (() async -> Void)?
 
     func addOrUpdate(_ request: UserMangaCollectionRequest, token: String) async throws {
         addedRequest = request
         if let errorToThrow { throw errorToThrow }
     }
     func fetchCollection(token: String) async throws -> [CollectionEntry] {
+        await beforeReturningCollection?()
         if let errorToThrow { throw errorToThrow }
         return entriesToReturn
     }
@@ -134,7 +144,34 @@ final class FakeCollectionService: CollectionServicing {
 
 final class FakeTokenStore: TokenStoring {
     var storedToken: String?
-    func save(_ token: String) { storedToken = token }
+    var saveError: Error?
+    var deleteError: Error?
+
+    func save(_ token: String) throws {
+        if let saveError { throw saveError }
+        storedToken = token
+    }
     func load() -> String? { storedToken }
-    func delete() { storedToken = nil }
+    func delete() throws {
+        if let deleteError { throw deleteError }
+        storedToken = nil
+    }
+}
+
+// Retiene una respuesta simulada hasta que la prueba decide soltarla
+final class ResponseGate {
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    func wait() async {
+        await withCheckedContinuation { continuation = $0 }
+    }
+
+    func waitUntilBlocked() async {
+        while continuation == nil { await Task.yield() }
+    }
+
+    func open() {
+        continuation?.resume()
+        continuation = nil
+    }
 }

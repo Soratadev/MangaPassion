@@ -24,11 +24,18 @@ struct AuthorDetailView: View {
             } else if viewModel.mangas.isEmpty {
                 ContentUnavailableView("No other works found", systemImage: "book.closed")
             } else {
-                List(viewModel.mangas) { manga in
-                    NavigationLink(value: manga) {
-                        MangaRow(manga: manga)
+                List {
+                    ForEach(viewModel.mangas) { manga in
+                        NavigationLink(value: manga) {
+                            MangaRow(manga: manga)
+                        }
+                        .task { await viewModel.loadNextPageIfNeeded(currentItem: manga) }
                     }
-                    .task { await viewModel.loadNextPageIfNeeded(currentItem: manga) }
+                    if let message = viewModel.errorMessage {
+                        PageRetryRow(message: message) {
+                            await viewModel.retryPage()
+                        }
+                    }
                 }
             }
         }

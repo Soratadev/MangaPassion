@@ -4,7 +4,8 @@
 //
 import Foundation
 
-protocol MangaServicing {
+@MainActor
+protocol MangaServicing: Sendable {
     func fetchMangas(page: Int, per: Int) async throws -> PagedResponse<Manga>
     func fetchGenres() async throws -> [String]
     func fetchThemes() async throws -> [String]

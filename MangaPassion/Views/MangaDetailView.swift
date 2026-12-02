@@ -18,6 +18,7 @@ struct MangaDetailView: View {
                 
                 if session.isLoggedIn {
                     CollectionSection(manga: manga)
+                        .id(manga.id)
                 }
                 
                 if !manga.authors.isEmpty {

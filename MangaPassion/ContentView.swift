@@ -10,6 +10,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(SessionViewModel.self) private var session
     @Environment(CollectionViewModel.self) private var collection
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView {
@@ -24,6 +25,11 @@ struct ContentView: View {
 
             AccountView()
                 .tabItem { Label("Account", systemImage: "person.circle") }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await session.renewPendingSession() }
+            }
         }
         .task(id: session.token) {
             if let token = session.token {

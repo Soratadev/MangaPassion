@@ -5,9 +5,9 @@
 import Foundation
 
 protocol TokenStoring {
-    func save(_ token: String)
+    func save(_ token: String) throws
     func load() -> String?
-    func delete()
+    func delete() throws
 }
 
 extension KeychainTokenStore: TokenStoring {}

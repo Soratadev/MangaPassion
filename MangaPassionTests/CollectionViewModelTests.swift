@@ -52,4 +52,34 @@ struct CollectionViewModelTests {
         #expect(viewModel.errorMessage != nil)
         #expect(viewModel.entries.isEmpty)
     }
+
+    @Test func savingIsBlockedUntilTheCollectionLoads() async throws {
+        let fake = FakeCollectionService()
+        fake.errorToThrow = APIError.invalidResponse
+        let viewModel = CollectionViewModel(service: fake)
+
+        await viewModel.loadCollection(token: "t")
+        #expect(viewModel.canSave == false)
+
+        fake.errorToThrow = nil
+        await viewModel.loadCollection(token: "t")
+        #expect(viewModel.canSave)
+    }
+
+    @Test func aResponseArrivingAfterLogoutIsIgnored() async throws {
+        let fake = FakeCollectionService()
+        fake.entriesToReturn = [.sample()]
+        let gate = ResponseGate()
+        fake.beforeReturningCollection = { await gate.wait() }
+        let viewModel = CollectionViewModel(service: fake)
+
+        let load = Task { await viewModel.loadCollection(token: "t") }
+        await gate.waitUntilBlocked()
+        viewModel.clear()
+        gate.open()
+        await load.value
+
+        #expect(viewModel.entries.isEmpty)
+        #expect(viewModel.canSave == false)
+    }
 }

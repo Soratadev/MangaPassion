@@ -104,15 +104,31 @@ struct MangaListView: View {
         } else {
             switch displayMode {
             case .list:
-                List(viewModel.mangas, selection: $selectedManga) { manga in
-                    MangaRow(manga: manga)
-                        .tag(manga)
-                        .task { await viewModel.loadNextPageIfNeeded(currentItem: manga) }
+                List(selection: $selectedManga) {
+                    ForEach(viewModel.mangas) { manga in
+                        MangaRow(manga: manga)
+                            .tag(manga)
+                            .task { await viewModel.loadNextPageIfNeeded(currentItem: manga) }
+                    }
+                    pageRetry
                 }
             case .grid:
                 MangaGridView(mangas: viewModel.mangas, selection: $selectedManga) { manga in
                     await viewModel.loadNextPageIfNeeded(currentItem: manga)
                 }
+                .safeAreaInset(edge: .bottom) {
+                    pageRetry
+                        .background(.bar)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pageRetry: some View {
+        if let message = viewModel.errorMessage {
+            PageRetryRow(message: message) {
+                await viewModel.retryPage()
             }
         }
     }
